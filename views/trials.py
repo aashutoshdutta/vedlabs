@@ -1,28 +1,35 @@
 import streamlit as st
-from data.sample_data import TRIALS
+from data.api_client import fetch_trials
 
 
 def render():
     st.title("🔬 Clinical Trials Explorer")
-    st.caption("Browse government-funded clinical trials across India (demo dataset – 10 trials shown).")
+    st.caption("Browse India-based clinical trials fetched live from ClinicalTrials.gov.")
+
+    with st.spinner("Fetching live trials from ClinicalTrials.gov…"):
+        trials = fetch_trials()
+
+    if trials.empty:
+        st.warning("Could not load trial data from ClinicalTrials.gov. Please try again later.")
+        return
 
     with st.expander("🔍 Filters", expanded=True):
         fc1, fc2, fc3 = st.columns(3)
         with fc1:
-            status_filter = st.multiselect("Status", TRIALS["status"].unique().tolist(),
-                                            default=TRIALS["status"].unique().tolist())
+            status_filter = st.multiselect("Status", trials["status"].unique().tolist(),
+                                            default=trials["status"].unique().tolist())
         with fc2:
-            phase_filter = st.multiselect("Phase", TRIALS["phase"].unique().tolist(),
-                                           default=TRIALS["phase"].unique().tolist())
+            phase_filter = st.multiselect("Phase", trials["phase"].unique().tolist(),
+                                           default=trials["phase"].unique().tolist())
         with fc3:
-            condition_filter = st.multiselect("Condition Area", TRIALS["condition"].unique().tolist(),
-                                               default=TRIALS["condition"].unique().tolist())
+            condition_filter = st.multiselect("Condition Area", trials["condition"].unique().tolist(),
+                                               default=trials["condition"].unique().tolist())
         search = st.text_input("Search by keyword (title / hospital / sponsor)")
 
-    filtered = TRIALS[
-        TRIALS["status"].isin(status_filter) &
-        TRIALS["phase"].isin(phase_filter) &
-        TRIALS["condition"].isin(condition_filter)
+    filtered = trials[
+        trials["status"].isin(status_filter) &
+        trials["phase"].isin(phase_filter) &
+        trials["condition"].isin(condition_filter)
     ]
     if search:
         mask = filtered.apply(lambda r: search.lower() in r.to_string().lower(), axis=1)

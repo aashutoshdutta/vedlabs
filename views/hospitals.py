@@ -1,16 +1,20 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from data.sample_data import HOSPITALS, TRIALS
+from data.sample_data import HOSPITALS
+from data.api_client import fetch_trials
 
 
 def render():
     st.title("🏥 Government Hospital Directory")
     st.caption("Government and government-aided hospitals with active clinical trial programs.")
 
+    with st.spinner("Fetching live trials from ClinicalTrials.gov…"):
+        trials = fetch_trials()
+
     hosp_df = pd.DataFrame([
         {"Hospital": k, "State": v["state"], "Type": v["type"],
-         "Beds": v["beds"], "Active Trials": len(TRIALS[TRIALS["hospital"] == k])}
+         "Beds": v["beds"], "Active Trials": len(trials[trials["hospital"] == k])}
         for k, v in HOSPITALS.items()
     ])
 

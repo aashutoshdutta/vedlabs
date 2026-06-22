@@ -1,5 +1,5 @@
 import streamlit as st
-from data.sample_data import TRIALS
+from data.api_client import fetch_trials
 
 
 def render():
@@ -37,6 +37,11 @@ def render():
 
     st.markdown("---")
     st.subheader("Recent Trials (Preview)")
-    preview = TRIALS[["id", "title", "hospital", "status", "phase"]].head(5)
+    with st.spinner("Fetching live trials from ClinicalTrials.gov…"):
+        trials = fetch_trials()
+    if trials.empty:
+        st.warning("Could not load trial data from ClinicalTrials.gov. Please try again later.")
+        return
+    preview = trials[["id", "title", "hospital", "status", "phase"]].head(5)
     st.dataframe(preview, use_container_width=True, hide_index=True)
-    st.caption("*Showing 5 of 500+ trials available in the premium plan.*")
+    st.caption(f"*Showing 5 of {len(trials)} India trials fetched live from ClinicalTrials.gov.*")
